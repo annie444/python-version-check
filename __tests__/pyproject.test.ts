@@ -4,7 +4,7 @@
  */
 import { jest } from '@jest/globals'
 import * as fs from '../__fixtures__/fs.js'
-import { BigIntStats, Stats } from 'node:fs'
+import { Stats } from 'node:fs'
 
 // Mocks should be declared before the module being tested is imported.
 jest.unstable_mockModule('node:fs', () => fs)
@@ -12,9 +12,8 @@ jest.unstable_mockModule('fs', () => fs)
 
 // The module being tested should be imported dynamically. This ensures that the
 // mocks are used in place of any actual dependencies.
-const { getPackageInfo, getPackageVersion } = await import(
-  '../src/pyproject.js'
-)
+const { getPackageInfo, getPackageVersion } =
+  await import('../src/pyproject.js')
 
 describe('pyproject.ts', () => {
   beforeEach(() => {
@@ -30,27 +29,25 @@ dynamic = ["version"]
 `,
         ['invalid/toml']: `invalid toml content`
       }
-      if (path in paths) {
+      if ((path as string) in paths) {
         return paths[path as keyof typeof paths]
       }
       throw new Error(`File not found: ${path}`)
     })
-    fs.promises.stat.mockImplementation(
-      async (path): Promise<Stats | BigIntStats> => {
-        const valid = ['valid/path', 'valid/dynamic/path', 'invalid/toml']
-        const invalid = ['not/a/file']
-        if (valid.includes(path as string)) {
-          return {
-            isFile: () => true
-          } as Stats
-        } else if (invalid.includes(path as string)) {
-          return {
-            isFile: () => false
-          } as Stats
-        }
-        throw new Error(`File not found: ${path}`)
+    fs.promises.stat.mockImplementation(async (path): Promise<Stats> => {
+      const valid = ['valid/path', 'valid/dynamic/path', 'invalid/toml']
+      const invalid = ['not/a/file']
+      if (valid.includes(path as string)) {
+        return {
+          isFile: () => true
+        } as Stats
+      } else if (invalid.includes(path as string)) {
+        return {
+          isFile: () => false
+        } as Stats
       }
-    )
+      throw new Error(`File not found: ${path}`)
+    })
   })
 
   afterEach(() => {
@@ -70,7 +67,13 @@ dynamic = ["version"]
 
   it('gets package version from a valid pyproject.toml', async () => {
     const pkg = await getPackageInfo('valid/path')
-    const version = await getPackageVersion(pkg, undefined)
+    const version = await getPackageVersion(pkg, undefined, false)
+    expect(version).toEqual('1.0.0')
+  })
+
+  it('gets package version using uv from a valid pyproject.toml', async () => {
+    const pkg = await getPackageInfo('valid/path')
+    const version = await getPackageVersion(pkg, undefined, true)
     expect(version).toEqual('1.0.0')
   })
 
@@ -88,7 +91,7 @@ dynamic = ["version"]
 
   it('throws an error for invalid TOML content', async () => {
     await expect(getPackageInfo('invalid/toml')).rejects.toThrow(
-      'Failed to parse invalid/toml as TOML: Expected "=" or [ \\t] but "t" found. At line 1, column 9'
+      'Failed to parse invalid/toml as TOML: Expected ".", "=", or [ \\t] but "t" found. At line 1, column 9'
     )
   })
 })

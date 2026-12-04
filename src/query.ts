@@ -33,6 +33,8 @@ export async function queryIndex(
     return new Array(...versions).sort()
   } catch (e: unknown) {
     const eObj = e as Error
-    throw new Error(`${index}: ${eObj.message} - treated as unavailable`)
+    throw new Error(`${index}: ${eObj.message} - treated as unavailable`, {
+      cause: e
+    })
   }
 }

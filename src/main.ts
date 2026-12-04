@@ -40,6 +40,8 @@ export async function run(): Promise<void> {
   try {
     const pyprojectPath: string = core.getInput('path')
     const simpleIndexUrl: string = core.getInput('index')
+    const useUv: boolean =
+      core.getInput('use-uv').trim().toLowerCase() === 'true'
     const pythonExec = pythonPath()
     if (!pyprojectPath) {
       core.setFailed('Input "path" is required')
@@ -56,7 +58,8 @@ export async function run(): Promise<void> {
     core.debug(`Found package: ${packageName}`)
     const packageVersion: string = await getPackageVersion(
       packageInfo,
-      pythonExec
+      pythonExec,
+      useUv
     )
     core.debug(`Found version: ${packageVersion}`)
 

@@ -144,14 +144,14 @@ export async function getPackageInfo(
     }
     return packageInfo
   } catch (error) {
-    if (
-      Object.hasOwn(error as object, 'line') &&
-      Object.hasOwn(error as object, 'column')
-    ) {
+    // toml v5 (Peggy) reports position under location.start
+    const loc = (
+      error as { location?: { start?: { line: number; column: number } } }
+    ).location?.start
+    if (loc) {
       throw new Error(
-        `Failed to parse ${pyprojectPath} as TOML: ${(error as Error).message} At line ${(error as { line: number }).line}, column ${
-          (error as { column: number }).column
-        }`
+        `Failed to parse ${pyprojectPath} as TOML: ${(error as Error).message} At line ${loc.line}, column ${loc.column}`,
+        { cause: error }
       )
     }
     throw error
@@ -170,20 +170,26 @@ export async function getPackageInfo(
  */
 export async function getPackageVersion(
   pkg: PackageInfo,
-  pythonExec: string | undefined
+  pythonExec: string | undefined,
+  useUv: boolean
 ): Promise<string> {
   if (pkg.version) {
     return pkg.version
   }
   if (pkg.dynamic && pkg.dynamic.includes('version')) {
     // get version from python
-    let pythonPath: string = ''
-    if (pythonExec) {
+    let pythonPath: string
+    const args: string[] = []
+    if (pythonExec && !useUv) {
       pythonPath = pythonExec
+    } else if (useUv) {
+      pythonPath = await io.which('uv', true)
+      args.push(...['run', 'python'])
     } else {
       pythonPath = await io.which('python3', true)
     }
     const res = await exec.getExecOutput(pythonPath, [
+      ...args,
       '-m',
       'pip',
       'install',
@@ -195,6 +201,7 @@ export async function getPackageVersion(
       )
     }
     const res2 = await exec.getExecOutput(pythonPath, [
+      ...args,
       '-c',
       `import ${pkg.name.replace(/-/g, '_')}; print(${pkg.name.replace(
         /-/g,

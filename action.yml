@@ -18,6 +18,11 @@ inputs:
     description: The path to the python interpreter to use
     required: false
 
+  use-uv:
+    description: Use uv instead of the system python
+    required: false
+    default: 'false'
+
 runs:
   using: node24
   main: dist/index.js
