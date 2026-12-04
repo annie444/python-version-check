@@ -95,10 +95,12 @@ jobs:
 
 ## ➡️ Inputs
 
-| Name    | Required? | Default                   | Purpose                                                                         |
-| ------- | --------- | ------------------------- | ------------------------------------------------------------------------------- |
-| `path`  | No        | `pyproject.toml`          | File that contains `project.name` and `project.version`.                        |
-| `index` | No        | `https://pypi.org/simple` | **Domain** of the package index to query (e.g. `https://test.pypi.org/legacy`). |
+| Name          | Required? | Default                   | Purpose                                                                         |
+| ------------- | --------- | ------------------------- | ------------------------------------------------------------------------------- |
+| `path`        | No        | `pyproject.toml`          | File that contains `project.name` and `project.version`.                        |
+| `index`       | No        | `https://pypi.org/simple` | **Domain** of the package index to query (e.g. `https://test.pypi.org/legacy`). |
+| `python-path` | No        |                           | The path to the python intepreter to use                                        |
+| `use-uv`      | No        | `"false"`                 | Use `uv run python -m ...` instead of `python -m ...`                           |
 
 ---
 
